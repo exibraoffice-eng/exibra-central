@@ -1,0 +1,66 @@
+/* Exibra Central WEB: tela de entrada do Google e ajustes para celular/tablet */
+[hidden] { display: none !important; }
+
+/* ---------- entrar com Google ---------- */
+.web-login { position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center; padding: 20px;
+  background: radial-gradient(1200px 700px at 20% 10%, #1b3a8a 0%, #071233 55%, #050d25 100%); }
+.web-login-caixa { width: 420px; max-width: 100%; background: rgba(255, 255, 255, .97); border-radius: 22px; padding: 26px 28px 22px; text-align: center; box-shadow: 0 24px 60px rgba(0, 0, 0, .4); }
+.web-login-ico { width: 110px; margin-top: -80px; filter: drop-shadow(0 14px 18px rgba(0, 0, 0, .35)); }
+.web-login h1 { font-size: 26px; margin: 4px 0 8px; color: #122655; } .web-login h1 span { color: #7b04fc; }
+.web-login p { color: #4a5a80; font-size: 14px; line-height: 1.45; margin: 0 0 16px; }
+.web-google { display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 48px; border-radius: 24px; border: 1px solid #c9d3ea;
+  background: #fff; color: #1f2937; font-size: 16px; font-weight: 600; cursor: pointer; box-shadow: 0 2px 6px rgba(0, 0, 0, .08); }
+.web-google:hover { background: #f6f8fe; } .web-google:disabled { opacity: .6; }
+.web-erro { color: #c0392b !important; min-height: 18px; margin: 10px 0 0 !important; }
+.web-pe { font-size: 12px !important; margin: 8px 0 0 !important; }
+.web-reconectar { position: fixed; left: 50%; top: 12px; transform: translateX(-50%); z-index: 210; background: #122655; color: #fff; padding: 10px 14px; border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .35); display: flex; gap: 10px; align-items: center; font-size: 14px; }
+.web-reconectar button { background: #09ebfd; color: #050d25; border: none; border-radius: 8px; padding: 6px 12px; font-weight: 700; cursor: pointer; }
+
+/* escolher a pasta da rede no Google Drive */
+.web-escolha { position: fixed; inset: 0; z-index: 220; background: rgba(5, 13, 37, .6); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.web-escolha-caixa { background: #fff; border-radius: 16px; width: 460px; max-width: 100%; padding: 18px; display: flex; flex-direction: column; gap: 8px; }
+.web-escolha-caixa h2 { margin: 0 0 4px; font-size: 18px; } .web-escolha-caixa p { margin: 0 0 4px; color: #4a5a80; font-size: 13px; }
+.web-op { text-align: left; border: 1px solid #d5ddef; background: #f8faff; border-radius: 10px; padding: 11px 12px; font-size: 14px; cursor: pointer; }
+.web-op:hover { border-color: #0b4fd1; } .web-op.nova { background: #eef7f1; border-color: #bfe3cc; }
+
+/* ---------- menu do celular ---------- */
+.btn-menu-web, .menu-fundo { display: none; }
+
+@media (max-width: 860px) {
+  body { -webkit-text-size-adjust: 100%; }
+  input, select, textarea { font-size: 16px !important; }   /* o iPhone não dá zoom ao tocar no campo */
+  #app { display: block; height: 100vh; height: 100dvh; }
+  #menu { position: fixed; left: 0; top: 0; bottom: 0; width: 270px; z-index: 60; transform: translateX(-105%); transition: transform .25s ease; box-shadow: 8px 0 30px rgba(0, 0, 0, .35); }
+  body.menu-aberto #menu { transform: none; }
+  .menu-fundo { position: fixed; inset: 0; background: rgba(5, 13, 37, .45); z-index: 55; }
+  body.menu-aberto .menu-fundo { display: block; }
+  .btn-menu-web { display: flex; align-items: center; justify-content: center; position: fixed; left: 10px; top: 10px; z-index: 50; width: 44px; height: 44px; border-radius: 12px;
+    border: none; background: #122655; color: #fff; font-size: 22px; box-shadow: 0 6px 16px rgba(5, 13, 37, .3); }
+  #conteudo { height: 100%; padding: 64px 12px 90px; -webkit-overflow-scrolling: touch; }
+  .cab-tela { gap: 10px; } .cab-tela h1 { font-size: 20px; } .cab-ico { width: 40px; height: 40px; }
+  .cab-tela .espaco { display: none; }
+  .cab-tela > div:last-child { width: 100%; display: flex; flex-wrap: wrap; gap: 6px; }
+  .g2, .g3, .g4, .colunas2, .docs-layout, .ficha, .fin-mini { grid-template-columns: 1fr !important; }
+  .cedulas { grid-template-columns: 1fr 1fr !important; }
+  .grade-cards { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .kanban { grid-template-columns: repeat(5, 78vw); }
+  /* tabelas largas rolam para o lado */
+  .tab { display: block; overflow-x: auto; white-space: nowrap; }
+  .tab-rolagem { overflow-x: auto; }
+  .modal { padding: 0 !important; align-items: flex-end !important; }
+  .modal-caixa, .modal-caixa.largo { width: 100% !important; max-height: 94vh; max-height: 94dvh; border-radius: 16px 16px 0 0; }
+  .modal-rodape { flex-wrap: wrap; } .modal-rodape button { flex: 1 1 auto; min-height: 42px; }
+  .tela-cofre { padding: 12px; justify-content: flex-start; padding-top: 80px; overflow: auto; }
+  .cofre-cartao { padding: 22px 18px; }
+  .banner-rede { left: 0 !important; flex-wrap: wrap; font-size: 13px; }
+  .toast { left: 12px !important; right: 12px !important; transform: none !important; }
+  .tour-caixa { left: 8px !important; right: 8px !important; width: auto !important; }
+  .acao-rede { padding: 10px; } .grade-acoes { grid-template-columns: 1fr 1fr; }
+  button, .item-menu { min-height: 40px; }
+  .calendario { gap: 3px; font-size: 12px; }
+}
+@media (max-width: 340px) { .grade-cards, .grade-acoes { grid-template-columns: 1fr; } }
+.web-entrar-rede { margin-bottom: 6px; }
+.web-ou { text-align: center; color: #7a88aa; font-size: 12px; margin: 4px 0; }
+@media print { .btn-menu-web, .menu-fundo, .web-reconectar { display: none !important; } }

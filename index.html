@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Exibra Central 1.2.0</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob: https:; connect-src 'self' https://www.googleapis.com https://accounts.google.com https://api.languagetool.org http://127.0.0.1:47800; frame-src https://accounts.google.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta name="theme-color" content="#122655" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="img/app-192.png" />
+  <link rel="icon" href="img/app-192.png" />
+  <link rel="stylesheet" href="app.css" />
+  <link rel="stylesheet" href="web.css" />
+</head>
+<body class="tema-claro">
+
+  <!-- ===================== tela do cofre (senha) ===================== -->
+  <div id="telaCofre" class="tela-cofre">
+    <div class="cofre-cartao">
+      <img class="cofre-ico" src="img/cofre.png" alt="" draggable="false" />
+      <h1>Exibra <span>Central</span></h1>
+
+      <div id="redeLogin" class="rede-login" hidden></div>
+      <div id="cofreCarregando" class="cofre-passo"><p class="sutil">Abrindo…</p></div>
+
+      <form id="cofreAbrir" class="cofre-passo" hidden autocomplete="off">
+        <p class="sutil">Os dados estão protegidos. Escolha quem é você e digite a senha.</p>
+        <select id="usuarioAbrir"></select>
+        <input id="senhaAbrir" type="password" placeholder="Senha" autocomplete="off" />
+        <p id="dicaSenha" class="dica" hidden></p>
+        <button class="primario largo" type="submit">Entrar</button>
+        <p class="erro" id="erroAbrir"></p>
+        <button type="button" class="link" id="lnkEsqueci">Esqueci a senha (usar chave de recuperação)</button>
+        <button type="button" class="link" id="lnkSairRede" hidden>Usar este computador sem a rede</button>
+      </form>
+
+      <form id="cofreRecuperar" class="cofre-passo" hidden autocomplete="off">
+        <p class="sutil">Digite a chave de recuperação que você anotou quando criou a Central.</p>
+        <input id="recChave" placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX" autocomplete="off" spellcheck="false" />
+        <input id="recNova" type="password" placeholder="Nova senha (mínimo 8 caracteres)" autocomplete="new-password" />
+        <button class="primario largo" type="submit">Recuperar e trocar a senha</button>
+        <p class="erro" id="erroRec"></p>
+        <button type="button" class="link" id="lnkVoltarSenha">Voltar</button>
+      </form>
+
+      <form id="cofreCriar" class="cofre-passo" hidden autocomplete="off">
+        <p class="sutil">Bem-vindo! Crie a <b>senha mestra</b> do administrador. Depois, em <b>Usuários e departamentos</b>,
+          você cria um acesso para cada departamento (secretaria, tesouraria...) e escolhe o que cada um pode ver ou alterar.</p>
+        <input id="criarNome" placeholder="Nome da igreja ou organização" />
+        <input id="criarUsuario" placeholder="Seu nome (você será o administrador)" />
+        <input id="criarSenha" type="password" placeholder="Senha mestra (mínimo 8 caracteres)" autocomplete="new-password" />
+        <input id="criarSenha2" type="password" placeholder="Repita a senha" autocomplete="new-password" />
+        <input id="criarDica" placeholder="Dica da senha (opcional, aparece na tela de entrada)" />
+        <button class="primario largo" type="submit">Criar a Central</button>
+        <p class="erro" id="erroCriar"></p>
+        <button type="button" class="secundario largo" id="lnkConvite">📨 Recebi um convite da SEDE</button>
+        <button type="button" class="link" id="lnkEntrarRede">🌐 Esta igreja é uma congregação ligada a uma SEDE (sem convite)</button>
+      </form>
+
+      <div id="cofreConvite" class="cofre-passo" hidden>
+        <p id="convTitulo"></p>
+        <div id="convPassos"></div>
+        <div id="convAcoes" class="coluna-botoes"></div>
+        <button type="button" class="link" id="lnkConviteVoltar">Cancelar</button>
+      </div>
+
+      <div id="cofreRede" class="cofre-passo" hidden>
+        <p class="sutil"><b>Congregação ligada à SEDE.</b> A SEDE compartilha com vocês uma pasta do Google Drive (ou OneDrive).
+          Instale o Google Drive para computador, entre com a conta da congregação e deixe a pasta compartilhada sincronizando.</p>
+        <button class="secundario largo" type="button" id="btnRedePasta">📁 Escolher a pasta da rede…</button>
+        <p class="sutil pequeno" id="redePastaTxt"></p>
+        <select id="redeCong" hidden></select>
+        <button class="primario largo" type="button" id="btnRedeLigar" disabled>Ligar esta Central à rede</button>
+        <p class="erro" id="erroRede"></p>
+        <button type="button" class="link" id="lnkConvite2">📨 Tenho o arquivo de convite</button>
+        <button type="button" class="link" id="lnkVoltarCriar">Voltar</button>
+      </div>
+
+      <div id="cofreChaveRec" class="cofre-passo" hidden>
+        <p id="avisoConversao" class="dica" hidden>A Central agora tem usuários por departamento. Seus dados foram convertidos e você é o administrador (mesma senha). A chave de recuperação antiga deixou de valer: use esta nova.</p>
+        <p><b>Anote esta chave de recuperação</b> e guarde em lugar seguro (papel, cofre).
+          Se esquecer a senha, só ela abre os dados. <b>Ela não aparece de novo.</b></p>
+        <div class="chave-rec" id="chaveRecTexto"></div>
+        <div class="linha">
+          <input id="emailRec" type="email" placeholder="Seu e-mail (para mandar a chave para você mesmo)" />
+          <button class="primario" id="btnEmailRec" type="button">✉️ Enviar por e-mail</button>
+        </div>
+        <div class="linha">
+          <button class="secundario" id="btnCopiarRec" type="button">Copiar</button>
+          <button class="secundario" id="btnImprimirRec" type="button">Imprimir</button>
+        </div>
+        <label class="marcar"><input type="checkbox" id="chkAnotei" /> Anotei a chave em lugar seguro</label>
+        <button class="primario largo" id="btnContinuarRec" type="button" disabled>Continuar</button>
+      </div>
+    </div>
+    <p class="cofre-rodape">Versão na internet. Os dados ficam criptografados (AES-256) no Google Drive da rede e só são abertos neste navegador, com a sua senha.</p>
+  </div>
+
+  <!-- ===================== aplicativo ===================== -->
+  <div id="app" hidden>
+    <nav id="menu">
+      <div class="marca">
+        <svg class="simbolo" viewBox="0 0 54 54" aria-hidden="true">
+          <path d="M0 16 L14 12 L14 54 L0 50 Z" fill="#09EBFD" />
+          <path d="M18 10 L36 6 L36 54 L18 50 Z" fill="#0161FC" />
+          <path d="M40 4 L54 0 L54 54 L40 50 Z" fill="#7B04FC" />
+        </svg>
+        <div>Exibra <span>Central</span><small id="nomeIgrejaMenu"></small></div>
+      </div>
+      <div id="itensMenu"></div>
+      <div class="menu-rodape">
+        <button id="btnBloquear" title="Bloquear (Ctrl+L)">🔒 Bloquear</button>
+        <span id="statusSalvo" class="salvo"></span>
+      </div>
+    </nav>
+    <main id="conteudo"></main>
+    <div id="bannerRede" class="banner-rede" hidden></div>
+  </div>
+
+  <!-- janelas -->
+  <div id="modal" class="modal" hidden>
+    <div class="modal-caixa" role="dialog" aria-modal="true">
+      <div class="modal-cab"><h2 id="modalTitulo"></h2><button class="icone" id="modalFechar" title="Fechar">✕</button></div>
+      <div class="modal-corpo" id="modalCorpo"></div>
+      <div class="modal-rodape" id="modalRodape"></div>
+    </div>
+  </div>
+  <div id="toast" class="toast" hidden></div>
+  <div id="tour" class="tour" hidden>
+    <div class="tour-caixa"><div id="tourTexto"></div>
+      <div class="linha"><span id="tourPasso" class="sutil"></span><span class="espaco"></span>
+        <button class="secundario" id="tourPular">Pular</button><button class="primario" id="tourProx">Próximo</button></div>
+    </div>
+  </div>
+
+  <!-- área usada só na impressão / PDF -->
+  <div id="impressao"></div>
+
+  <script src="https://accounts.google.com/gsi/client"></script>
+  <script src="config.js"></script>
+  <script src="drive.js"></script>
+  <script src="lib/qrcode.js"></script>
+  <script src="lib/jszip.min.js"></script>
+  <script src="lib/pptxgen.bundle.js"></script>
+  <script src="lib/wsp.js"></script>
+  <script src="rede.js"></script>
+  <script src="cofre.js"></script>
+  <script src="dados.js"></script>
+  <script src="docs.js"></script>
+  <script src="app.js"></script>
+  <script src="modulos2.js"></script>
+  <script src="rede-tela.js"></script>
+</body>
+</html>
