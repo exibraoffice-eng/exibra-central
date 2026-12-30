@@ -35,9 +35,13 @@
   body.menu-aberto #menu { transform: none; }
   .menu-fundo { position: fixed; inset: 0; background: rgba(5, 13, 37, .45); z-index: 55; }
   body.menu-aberto .menu-fundo { display: block; }
-  .btn-menu-web { display: flex; align-items: center; justify-content: center; position: fixed; left: 10px; top: 10px; z-index: 50; width: 44px; height: 44px; border-radius: 12px;
-    border: none; background: #122655; color: #fff; font-size: 22px; box-shadow: 0 6px 16px rgba(5, 13, 37, .3); }
-  #conteudo { height: 100%; padding: 64px 12px 90px; -webkit-overflow-scrolling: touch; }
+  /* barra fixa no alto (o botão ☰ não fica mais por cima dos cartões) */
+  #app::before { content: ""; position: fixed; left: 0; right: 0; top: 0; height: calc(58px + env(safe-area-inset-top, 0px)); z-index: 45;
+    background: rgba(238, 242, 250, .94); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-bottom: 1px solid #dfe6f3; }
+  #app::after { content: "Exibra Central"; position: fixed; left: 66px; top: calc(17px + env(safe-area-inset-top, 0px)); z-index: 46; font-weight: 700; font-size: 17px; color: #122655; pointer-events: none; }
+  .btn-menu-web { display: flex; align-items: center; justify-content: center; position: fixed; left: 10px; top: calc(7px + env(safe-area-inset-top, 0px)); z-index: 50; width: 44px; height: 44px; border-radius: 12px;
+    border: none; background: #122655; color: #fff; font-size: 22px; box-shadow: 0 4px 12px rgba(5, 13, 37, .25); }
+  #conteudo { position: fixed; left: 0; right: 0; bottom: 0; top: calc(58px + env(safe-area-inset-top, 0px)); height: auto; overflow-y: auto; padding: 14px 12px 90px; -webkit-overflow-scrolling: touch; }
   .cab-tela { gap: 10px; } .cab-tela h1 { font-size: 20px; } .cab-ico { width: 40px; height: 40px; }
   .cab-tela .espaco { display: none; }
   .cab-tela > div:last-child { width: 100%; display: flex; flex-wrap: wrap; gap: 6px; }
@@ -63,7 +67,7 @@
 @media (max-width: 340px) { .grade-cards, .grade-acoes { grid-template-columns: 1fr; } }
 .web-entrar-rede { margin-bottom: 6px; }
 .web-ou { text-align: center; color: #7a88aa; font-size: 12px; margin: 4px 0; }
-@media print { .btn-menu-web, .menu-fundo, .web-reconectar { display: none !important; } }
+@media print { .btn-menu-web, .menu-fundo, .web-reconectar, .web-instalar { display: none !important; } #app::before, #app::after { display: none !important; } #conteudo { position: static !important; } }
 
 /* ---- convite pelo link */
 .web-convite { margin: 6px auto 12px; padding: 10px 14px; border-radius: 12px; background: #eef4ff; border: 1px solid #c9dbff; color: #1a2b5c; font-size: 15px; }
