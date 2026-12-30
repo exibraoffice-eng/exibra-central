@@ -102,31 +102,78 @@
     if (lista.some(function (x) { return x.carregando; })) carregarTodas().then(function () { if (U.telaAtual === "rede") R.rede(); });
   };
 
-  // ------------------------------------------------------------ convite (arquivo que configura a congregação sozinha)
+  // ------------------------------------------------------------ convite: LINK + QR code (celular/navegador) e arquivo (programa do PC)
+  function siteAtual() { return window.HostWeb ? (location.origin + location.pathname).replace(/index\.html$/i, "") : ""; }
+  function b64url(txt) { return btoa(unescape(encodeURIComponent(txt))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+  // endereço do site da Central na internet: fica no rede.json para todos os computadores da SEDE gerarem o mesmo link
+  async function garantirSite() {
+    var s = siteAtual();
+    if (s && info.info.siteWeb !== s) { try { await lerInfo(); info.info.siteWeb = s; await gravarInfo(); } catch (e) { } }
+    return info.info.siteWeb || s || "";
+  }
   async function gerarConvite(c, usuario) {
     var pastaNome = rede().pastaNome || String(rede().pasta).split(/[\\/]/).filter(Boolean).pop() || "Exibra Rede";
     var conv = { formato: "exibra-convite", versao: 1, rede: { id: info.info.id, nome: info.info.nome }, pastaNome: pastaNome, conta: info.info.contaGoogle || "",
       cong: { id: c.id, nome: c.nome }, usuario: usuario ? { id: usuario.id, nome: usuario.nome } : null, criadoEm: new Date().toISOString() };
     var nomeArq = "Convite " + c.nome.replace(/[\\/:*?"<>|]/g, "-") + ".exibra-convite";
-    await U.salvarArquivo(nomeArq, U.textoB64(JSON.stringify(conv, null, 1)), false);
-    var msg = "Convite da Exibra Central – " + c.nome + "\n\n" +
+    var site = await garantirSite();
+    if (!site) {   // programa do PC sem o endereço do site: pede uma vez (ou segue só com o arquivo)
+      var s0 = await U.modal("Endereço da Central na internet", "<p>Com o endereço do site, o convite vira um <b>link</b> e um <b>QR code</b>: a congregação só toca no link pelo celular, sem instalar nada.</p>" +
+        '<label>Endereço do site<input id="cvSite" placeholder="https://usuario.github.io/exibra-central/"></label>',
+        [{ texto: "Só o arquivo", valor: "" }, { texto: "Salvar", classe: "primario", validar: function () { return /^https:\/\/[^\s]+$/i.test(U.val("cvSite")) || (U.toast("Cole o endereço começando com https://"), false); }, valor: function () { return U.val("cvSite"); } }]);
+      if (s0) { site = s0.replace(/#.*$/, "").replace(/index\.html$/i, ""); if (!/\/$/.test(site)) site += "/"; await lerInfo(); info.info.siteWeb = site; await gravarInfo(); }
+    }
+    // link curto: só o que a página precisa para achar a rede (nada de senha)
+    var link = site ? site + "#c=" + b64url(JSON.stringify({ r: [conv.rede.id, conv.rede.nome], p: pastaNome, a: conv.conta, c: [c.id, c.nome], u: usuario ? [usuario.id, usuario.nome] : 0 })) : "";
+    var quem = usuario ? usuario.nome : "";
+    var msg = link ?
+      "📨 Convite da Exibra Central – " + c.nome + "\n\n" +
+      "1) Toque neste link:\n" + link + "\n\n" +
+      "2) Toque em \"Entrar com Google\" e escolha a conta " + (conv.conta || "da rede") + " (a senha eu passo por telefone).\n" +
+      (usuario ? "3) Entre como " + quem + " com a senha provisória (passo por telefone) e crie a sua senha.\n" : "3) Crie o administrador e a senha da congregação.\n") +
+      "4) No celular, toque em \"Instalar\" (ou Compartilhar > Adicionar à Tela de Início no iPhone) para ficar com o ícone da Central.\n\n" +
+      "Pronto: a congregação fica ligada à SEDE."
+      :
+      "Convite da Exibra Central – " + c.nome + "\n\n" +
       "1) Instale o Exibra Office com os \"Recursos para igrejas\" (marque também \"Google Drive\").\n" +
       "2) Dê dois cliques no arquivo \"" + nomeArq + "\" que vai junto.\n" +
       "3) Quando o Google Drive pedir, entre com a conta " + (conv.conta || "da rede") + " (a senha eu passo por telefone).\n" +
-      (usuario ? "4) Na Central, entre como " + usuario.nome + " com a senha provisória (passo por telefone). Ela pede para criar a sua senha.\n" : "4) Na Central, crie o administrador e a senha da congregação.\n") +
+      (usuario ? "4) Na Central, entre como " + quem + " com a senha provisória (passo por telefone). Ela pede para criar a sua senha.\n" : "4) Na Central, crie o administrador e a senha da congregação.\n") +
       "\nPronto: a congregação fica ligada à SEDE.";
-    var r = await U.modal("Convite de " + esc(c.nome), "<p>O arquivo <b>" + esc(nomeArq) + "</b> foi salvo. Mande por WhatsApp ou e-mail junto com esta mensagem:</p>" +
-      '<textarea id="cvMsg" rows="9" readonly>' + esc(msg) + "</textarea><p class='sutil pequeno'>Por segurança, as senhas (do Google e da Central) vão por telefone ou pessoalmente, nunca no mesmo envio.</p>",
-      [{ texto: "Copiar mensagem", valor: "copiar" }, { texto: "Pronto", classe: "primario", valor: true }]);
-    if (r === "copiar") { try { await navigator.clipboard.writeText(msg); U.toast("Mensagem copiada. Cole no WhatsApp."); } catch (e) { $("cvMsg") && $("cvMsg").select(); } }
-    window.__ultimoConvite = conv;
+    if (!link) await U.salvarArquivo(nomeArq, U.textoB64(JSON.stringify(conv, null, 1)), false);
+    var qr = link ? Docs.qr(link, 260) : "";
+    var corpo = link ?
+      '<div class="convite-link"><img class="convite-qr" alt="QR code do convite" src="' + qr + '"><div>' +
+      "<p><b>Mande pelo WhatsApp.</b> A pessoa só toca no link (ou aponta a câmera do celular para o QR code): a Central abre já na congregação <b>" + esc(c.nome) + "</b>" + (usuario ? ", com o usuário <b>" + esc(quem) + "</b>" : "") + ".</p>" +
+      (conv.conta ? "" : '<p class="alerta pequeno">Falta informar a conta Google da rede (botão "alterar" na tela Congregações) para ela aparecer no convite.</p>') +
+      "</div></div>" +
+      '<textarea id="cvMsg" rows="8" readonly>' + esc(msg) + "</textarea>" +
+      "<p class='sutil pequeno'>Por segurança, as senhas (do Google e da Central) vão por telefone ou pessoalmente, nunca na mesma mensagem. O link não tem senha nenhuma.</p>"
+      :
+      "<p>O arquivo <b>" + esc(nomeArq) + "</b> foi salvo. Mande por WhatsApp ou e-mail junto com esta mensagem:</p>" +
+      '<textarea id="cvMsg" rows="9" readonly>' + esc(msg) + "</textarea><p class='sutil pequeno'>Por segurança, as senhas (do Google e da Central) vão por telefone ou pessoalmente, nunca no mesmo envio.</p>";
+    var botoes = link ?
+      [{ texto: "Arquivo p/ computador", valor: "arq" }, { texto: "Baixar QR code", valor: "qr" }, { texto: "Copiar", valor: "copiar" }, { texto: "Enviar pelo WhatsApp", classe: "primario", valor: "wpp" }, { texto: "Fechar", valor: true }]
+      : [{ texto: "Copiar mensagem", valor: "copiar" }, { texto: "Pronto", classe: "primario", valor: true }];
+    window.__ultimoConvite = conv; window.__ultimoConviteLink = link; window.__ultimoConviteMsg = msg;
+    for (;;) {
+      var r = await U.modal("Convite de " + esc(c.nome), corpo, botoes);
+      if (r === "copiar") { try { await navigator.clipboard.writeText(msg); U.toast("Mensagem copiada. Cole no WhatsApp."); } catch (e) { U.toast("Não consegui copiar. Selecione o texto e copie."); } }
+      else if (r === "wpp") host("abrirLink", "https://wa.me/?text=" + encodeURIComponent(msg)).catch(function () { });
+      else if (r === "qr") await U.salvarArquivo("QR convite " + c.nome.replace(/[\\/:*?"<>|]/g, "-") + ".gif", qr.split(",")[1], false);
+      else if (r === "arq") await U.salvarArquivo(nomeArq, U.textoB64(JSON.stringify(conv, null, 1)), false);
+      if (!link || r === true || r == null || r === "wpp") break;
+    }
     return conv;
   }
   async function definirConta() {
-    var r = await U.modal("Conta Google da rede", '<p>E-mail da conta Google que todos usam no Google Drive (ex.: rede.ad115@gmail.com). Ele vai escrito no convite para a congregação saber qual conta usar. A senha não é guardada.</p><label>E-mail<input id="cgEmail" type="email" value="' + esc(info.info.contaGoogle || "") + '"></label>',
-      [{ texto: "Cancelar", valor: null }, { texto: "Salvar", classe: "primario", valor: function () { return U.val("cgEmail"); } }]);
+    var r = await U.modal("Conta Google da rede", '<p>E-mail da conta Google que todos usam no Google Drive (ex.: rede.ad115@gmail.com). Ele vai escrito no convite para a congregação saber qual conta usar. A senha não é guardada.</p><label>E-mail<input id="cgEmail" type="email" value="' + esc(info.info.contaGoogle || "") + '"></label>' +
+      '<label>Endereço da Central na internet (opcional)<input id="cgSite" placeholder="https://usuario.github.io/exibra-central/" value="' + esc(info.info.siteWeb || siteAtual()) + '"></label>',
+      [{ texto: "Cancelar", valor: null }, { texto: "Salvar", classe: "primario", valor: function () { return { e: U.val("cgEmail"), s: U.val("cgSite") }; } }]);
     if (r == null) return;
-    await lerInfo(); info.info.contaGoogle = r; await gravarInfo(); U.toast("Conta da rede salva."); R.rede();
+    await lerInfo(); info.info.contaGoogle = r.e;
+    if (/^https:\/\//i.test(r.s)) { var st = r.s.replace(/#.*$/, "").replace(/index\.html$/i, ""); info.info.siteWeb = /\/$/.test(st) ? st : st + "/"; }
+    await gravarInfo(); U.toast("Conta da rede salva."); R.rede();
   }
 
   // ------------------------------------------------------------ nova congregação

@@ -16,6 +16,19 @@
   function q(s) { return String(s).replace(/\\/g, "\\\\").replace(/'/g, "\\'"); }
   function $(id) { return document.getElementById(id); }
 
+  // ================================================================== convite pelo LINK (#c=... curto, ou #convite=... completo)
+  function lerConviteLink() {
+    var m = /[#&](c|convite)=([^&]+)/.exec(location.hash); if (!m) return null;
+    try {
+      var j = JSON.parse(decodeURIComponent(escape(atob(m[2].replace(/-/g, "+").replace(/_/g, "/")))));
+      if (m[1] === "convite") return j && j.formato === "exibra-convite" ? j : null;
+      if (!j || !j.r || !j.c) return null;
+      return { formato: "exibra-convite", versao: 1, rede: { id: j.r[0], nome: j.r[1] }, pastaNome: j.p || "Exibra Rede", conta: j.a || "",
+        cong: { id: j.c[0], nome: j.c[1] }, usuario: j.u ? { id: j.u[0], nome: j.u[1] } : null };
+    } catch (e) { return null; }
+  }
+  var conviteLink = lerConviteLink();
+
   // ================================================================== login Google (Google Identity Services)
   function iniciarCliente() {
     if (tokenClient || !window.google || !google.accounts || !google.accounts.oauth2) return !!tokenClient;
@@ -40,7 +53,7 @@
     return new Promise(function (ok, falha) {
       if (!iniciarCliente()) return falha(new Error("O login do Google não carregou. Confira a internet."));
       esperandoToken.push({ ok: ok, falha: falha });
-      var dica = ls.getItem("central-web-conta") || undefined;
+      var dica = (conviteLink && conviteLink.conta) || ls.getItem("central-web-conta") || undefined;
       tokenClient.requestAccessToken({ prompt: prompt, login_hint: dica });
     });
   }
@@ -194,9 +207,9 @@
     infoPasta: function () { return "Google Drive (" + (conta || "conta da rede") + ")"; },
     usuarioWindows: function () { return null; },
     convitePendente: function () {
-      var m = /[#&]convite=([^&]+)/.exec(location.hash); if (!m) return null;
-      history.replaceState(null, "", location.pathname);
-      try { return JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, "+").replace(/_/g, "/"))))); } catch (e) { return null; }
+      var c = conviteLink || lerConviteLink(); conviteLink = null;
+      if (/[#&](c|convite)=/.test(location.hash)) history.replaceState(null, "", location.pathname);
+      return c;
     },
     googleDriveInstalado: function () { return true; },
     instalarGoogleDrive: function () { return true; },
@@ -235,8 +248,15 @@
     t.innerHTML = '<div class="web-login-caixa"><img src="img/cofre.png" alt="" class="web-login-ico">' +
       "<h1>Exibra <span>Central</span></h1><p>Versão na internet. Os dados ficam criptografados no Google Drive da rede e só são abertos aqui, com a sua senha.</p>" +
       '<button id="webEntrarGoogle" class="web-google"><svg viewBox="0 0 48 48" width="20" height="20"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg> Entrar com Google</button>' +
-      '<p class="web-erro" id="webErro"></p><p class="web-pe">Use a <b>conta Google da rede</b> (a mesma do Google Drive dos computadores).</p></div>';
+      '<p class="web-erro" id="webErro"></p><p class="web-pe" id="webPe">Use a <b>conta Google da rede</b> (a mesma do Google Drive dos computadores).</p></div>';
     document.body.appendChild(t);
+    if (conviteLink) {
+      var cv = document.createElement("div"); cv.className = "web-convite";
+      cv.innerHTML = "📨 Convite para <b>" + esc(conviteLink.cong.nome) + "</b><span>Rede " + esc(conviteLink.rede.nome) + "</span>";
+      t.querySelector("h1").insertAdjacentElement("afterend", cv);
+      t.querySelector(".web-login-caixa > p").innerHTML = "<b>1.</b> Toque em <b>Entrar com Google</b>" + (conviteLink.conta ? " e escolha a conta <b>" + esc(conviteLink.conta) + "</b>" : " com a conta Google da rede") + ".<br><b>2.</b> Depois, entre com a senha que a SEDE passou.";
+      $("webPe").textContent = "A senha do Google e a da Central a SEDE passa por telefone.";
+    }
     var r = document.createElement("div"); r.id = "webReconectar"; r.className = "web-reconectar"; r.hidden = true;
     r.innerHTML = "A sessão do Google terminou. <button id='webReconectarBtn'>Continuar</button>";
     document.body.appendChild(r);
@@ -244,10 +264,17 @@
       $("webErro").textContent = ""; this.disabled = true;
       try {
         if (!CFG.clientId) throw new Error("Falta configurar o ID do cliente do Google (config.js).");
-        await pedirToken(ls.getItem("central-web-conta") ? "" : "consent");
-        var s = await API.sobre(); conta = s.user ? s.user.emailAddress : ""; if (conta) ls.setItem("central-web-conta", conta);
+        await pedirToken(this.dataset.errou ? "select_account" : (ls.getItem("central-web-conta") ? "" : "consent"));
+        var s = await API.sobre(); conta = s.user ? s.user.emailAddress : "";
+        var certa = conviteLink && conviteLink.conta;
+        if (certa && conta && conta.toLowerCase() !== certa.toLowerCase()) {
+          var tk = token; token = null; expira = 0;
+          try { google.accounts.oauth2.revoke(tk, function () { }); } catch (e0) { }
+          throw new Error("Você entrou com " + conta + ", mas o convite é da conta " + certa + ". Toque de novo e escolha a conta " + certa + ".");
+        }
+        if (conta) ls.setItem("central-web-conta", conta);
         pronto();
-      } catch (e) { $("webErro").textContent = e.message; this.disabled = false; }
+      } catch (e) { $("webErro").textContent = e.message; this.disabled = false; this.dataset.errou = "1"; }
     };
   }
   function pronto() {
@@ -290,6 +317,26 @@
     fundo.onclick = function () { alternar(false); };
     menu.addEventListener("click", function (e) { if (e.target.closest(".item-menu, button")) alternar(false); });
   });
+  // ================================================================== "instalar" a Central (ícone na tela do celular/computador)
+  var pedidoInstalar = null;
+  window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); pedidoInstalar = e; });
+  function jaInstalado() { return (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true; }
+  function sugerirInstalar() {
+    if (window.__driveFalso || jaInstalado() || $("webInstalar")) return;
+    try { if (ls.getItem("central-web-instalar") === "nao") return; } catch (e) { }
+    var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    if (!pedidoInstalar && !ios) return;   // navegador que não instala: não incomoda
+    var b = document.createElement("div"); b.id = "webInstalar"; b.className = "web-instalar";
+    b.innerHTML = "<span>📲 <b>Coloque a Central na tela do " + (ios ? "iPhone" : "celular") + "</b> para abrir com um toque.</span>" +
+      (ios ? "<small>Toque em <b>Compartilhar</b> (□↑) e depois em <b>Adicionar à Tela de Início</b>.</small>" : '<button id="webInstalarSim">Instalar</button>') +
+      '<button class="web-instalar-x" aria-label="Fechar">✕</button>';
+    document.body.appendChild(b);
+    b.querySelector(".web-instalar-x").onclick = function () { b.remove(); try { ls.setItem("central-web-instalar", "nao"); } catch (e) { } };
+    if ($("webInstalarSim")) $("webInstalarSim").onclick = async function () { var p = pedidoInstalar; pedidoInstalar = null; b.remove(); if (p) { p.prompt(); try { await p.userChoice; } catch (e) { } } };
+  }
+  window.addEventListener("appinstalled", function () { var b = $("webInstalar"); if (b) b.remove(); });
+  // aparece um pouco depois de entrar (e de novo no próximo acesso, até instalar ou fechar no ✕)
+  document.addEventListener("DOMContentLoaded", function () { setTimeout(function wait() { if (document.body.classList.contains("web-pronto")) setTimeout(sugerirInstalar, 4000); else setTimeout(wait, 1500); }, 1500); });
   // app que pode ser "instalado" no celular/computador (funciona como programa)
   if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(function () { });
 })();
